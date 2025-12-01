@@ -1,8 +1,11 @@
 {
-  "name": "mcp-restaurant-booking",
+  "name": "@iflow-mcp/mcp-restaurant-booking",
   "version": "1.0.0",
   "description": "MCP server for restaurant booking with AI-powered recommendations",
   "main": "dist/index.js",
+  "bin": {
+    "mcp-restaurant-booking": "dist/index.js"
+  },
   "type": "module",
   "scripts": {
     "build": "tsc",

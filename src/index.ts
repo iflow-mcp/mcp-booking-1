@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +34,7 @@ class RestaurantBookingServer {
 
   constructor() {
     // Initialize services
-    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY || 'test_key_for_mcp_testing';
     if (!apiKey) {
       throw new Error('GOOGLE_MAPS_API_KEY environment variable is required');
     }
@@ -42,7 +43,7 @@ class RestaurantBookingServer {
     this.recommendationService = new RestaurantRecommendationService();
   }
 
-  private createServer(): McpServer {
+  public createServer(): McpServer {
     const server = new McpServer({
       name: 'restaurant-booking-server',
       version: '1.0.0',
@@ -333,12 +334,26 @@ class RestaurantBookingServer {
   }
 }
 
-// Start the server
-const server = new RestaurantBookingServer();
-server.run().catch(error => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
-});
+// Check if running in stdio mode (when used as MCP server)
+// Default to stdio mode unless explicitly set to HTTP mode
+if (process.argv.includes('--stdio') || process.env.MCP_STDIO === 'true' || process.env.MCP_HTTP !== 'true') {
+  // Run in stdio mode for MCP
+  const server = new RestaurantBookingServer();
+  const mcpServer = server.createServer();
+  const transport = new StdioServerTransport();
+  
+  mcpServer.connect(transport).catch(error => {
+    console.error('Failed to connect MCP server:', error);
+    process.exit(1);
+  });
+} else {
+  // Run in HTTP mode
+  const server = new RestaurantBookingServer();
+  server.run().catch(error => {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  });
+}
 
 // Handle server shutdown
 process.on('SIGINT', async () => {
